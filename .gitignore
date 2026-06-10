@@ -47,3 +47,10 @@ next-env.d.ts
 
 # configuracion local de Claude Code
 .claude/settings.local.json
+
+# token local de Vercel
+.vercel-token
+
+# token local de Vercel
+.verceltoken.txt
+.vercel
