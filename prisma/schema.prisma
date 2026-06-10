@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// Roles: ADMIN (dueño de cafetería), CAJERO (punto de venta), PADRE (portal de familia)
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  password     String
+  name         String
+  role         String        @default("PADRE")
+  active       Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  students     Student[]
+  transactions Transaction[]
+}
+
+model Student {
+  id              String        @id @default(cuid())
+  studentNumber   String        @unique
+  name            String
+  grade           String?
+  avatarColor     String        @default("amber")
+  balanceCents    Int           @default(0)
+  dailyLimitCents Int?
+  active          Boolean       @default(true)
+  parentId        String?
+  parent          User?         @relation(fields: [parentId], references: [id])
+  transactions    Transaction[]
+  createdAt       DateTime      @default(now())
+}
+
+model Product {
+  id         String            @id @default(cuid())
+  name       String
+  priceCents Int
+  category   String
+  emoji      String            @default("🍽️")
+  active     Boolean           @default(true)
+  items      TransactionItem[]
+  createdAt  DateTime          @default(now())
+}
+
+// type: RECARGA | COMPRA | AJUSTE — amountCents es positivo en recargas y negativo en compras
+model Transaction {
+  id                String            @id @default(cuid())
+  type              String
+  method            String?
+  amountCents       Int
+  balanceAfterCents Int
+  note              String?
+  studentId         String
+  student           Student           @relation(fields: [studentId], references: [id])
+  createdById       String?
+  createdBy         User?             @relation(fields: [createdById], references: [id])
+  items             TransactionItem[]
+  createdAt         DateTime          @default(now())
+
+  @@index([studentId, createdAt])
+  @@index([createdAt])
+}
+
+model TransactionItem {
+  id             String      @id @default(cuid())
+  transactionId  String
+  transaction    Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  productId      String?
+  product        Product?    @relation(fields: [productId], references: [id])
+  productName    String
+  unitPriceCents Int
+  qty            Int
+}
